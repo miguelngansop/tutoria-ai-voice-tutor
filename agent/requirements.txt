@@ -1,0 +1,13 @@
+# Tutoria voice agent (LiveKit Agents, Python 3.10+)
+# [images] pulls in Pillow — required to encode screen-share frames for Claude vision.
+livekit-agents[images]>=1.0.0
+livekit-plugins-deepgram>=1.0.0
+livekit-plugins-elevenlabs>=1.0.0
+livekit-plugins-anthropic>=1.0.0
+# OpenAI-compatible plugin — serves DeepSeek and Ollama (see make_llm in agent.py).
+livekit-plugins-openai>=1.0.0
+livekit-plugins-silero>=1.0.0
+aiohttp>=3.9
+# Observability forwarder (optional — activates only when LANGFUSE_* is set).
+langfuse>=3.0
+python-dotenv>=1.0

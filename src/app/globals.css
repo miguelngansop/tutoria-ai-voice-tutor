@@ -1,0 +1,282 @@
+@import "tailwindcss";
+
+/* Class-based dark mode: toggling `.dark` on <html> flips the tokens below. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+  Tutoria design system:
+  warm off-white canvas, white cards, near-black pill buttons,
+  forest-green accents, soft pastel color-coded cards, rounded-2xl.
+*/
+@theme {
+  /* Surfaces */
+  --color-canvas: #f7f7f4; /* page background (warm off-white) */
+  --color-surface: #ffffff; /* cards */
+  --color-surface-2: #fbfbf9; /* subtle raised areas */
+  --color-active: #efeee9; /* sidebar active pill / hover wells */
+
+  /* Text */
+  --color-ink: #1a1a1a; /* primary text */
+  --color-night: #111111; /* black buttons */
+  --color-on-night: #ffffff; /* text/icons on black pills */
+  --color-muted: #6b7280; /* secondary text */
+  --color-faint: #9aa0ab; /* tertiary / placeholders */
+
+  /* Lines */
+  --color-line: #eceae5; /* hairline borders */
+  --color-line-strong: #e2e0da;
+
+  /* Brand / status */
+  --color-brand: #1e3a2f; /* forest green (dark CTAs, user card) */
+  --color-brand-soft: #eef4f0;
+  --color-emerald: #16a34a; /* success / ready */
+  --color-amber: #f59e0b; /* processing / needs you */
+  --color-danger: #ef4444; /* failed */
+
+  /* Pastel card tints (color-coding subjects / docs) */
+  --color-cream: #fbf6e9;
+  --color-lavender: #f1effb;
+  --color-pink: #fbeef0;
+  --color-mint: #eaf6ef;
+  --color-sky: #eaf1fb;
+  --color-peach: #fdf0e7;
+
+  /* Fonts (wired from next/font in layout.tsx) */
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+
+  /* Radii */
+  --radius-card: 1.25rem;
+
+  /* Elevation — used sparingly: cards rest flat, popovers/modals lift. */
+  --shadow-card: 0 1px 2px rgba(20, 20, 20, 0.04);
+  --shadow-pop: 0 12px 32px -12px rgba(20, 20, 20, 0.18);
+  /* Subtle ring + soft drop (landing) */
+  --shadow-ring: 0 0 0 1px rgba(20, 20, 20, 0.05), 0 1px 2px rgba(20, 20, 20, 0.04);
+  --shadow-float: 0 0 0 1px rgba(20, 20, 20, 0.05), 0 22px 48px -20px rgba(20, 20, 20, 0.2);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Dark theme — stays in the green family (per design decision), warm dark surfaces. */
+.dark {
+  color-scheme: dark;
+  --color-canvas: #14150f;
+  --color-surface: #1c1e15;
+  --color-surface-2: #23261b;
+  --color-active: #2a2d22;
+
+  --color-ink: #f1f2eb;
+  --color-night: #f1f2eb; /* "black" pills become light in dark… */
+  --color-on-night: #14150f; /* …with dark text on them */
+  --color-muted: #a6a89b;
+  --color-faint: #767a6c;
+
+  --color-line: #2b2e22;
+  --color-line-strong: #3a3d30;
+
+  --color-brand: #2f5142; /* lifted forest green for contrast on dark */
+  --color-brand-soft: #20291f;
+  --color-emerald: #5bbf86;
+  --color-amber: #f6b03f;
+  --color-danger: #f4736a;
+
+  /* pastels → low-saturation dark tints */
+  --color-cream: #2a2616;
+  --color-lavender: #232136;
+  --color-pink: #2e1f26;
+  --color-mint: #1b2a20;
+  --color-sky: #1b2430;
+  --color-peach: #2c2117;
+}
+
+@layer base {
+  html {
+    background: var(--color-canvas);
+  }
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-geist-sans), system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  /* Headings: balanced wrapping + tighter optical tracking. */
+  h1, h2, h3 {
+    text-wrap: balance;
+    letter-spacing: -0.02em;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  /* One consistent focus ring across every interactive element. */
+  :focus-visible {
+    outline: 2px solid color-mix(in oklab, var(--color-brand) 70%, transparent);
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+  /*
+    Tailwind v4's Preflight no longer sets `cursor: pointer` on buttons —
+    native <button>s fall back to the arrow, so every pill, tab, toggle,
+    icon button and the <Button> component looked unclickable. Restore the
+    pointer on every interactive control. Disabled controls keep the arrow;
+    links (a[href]) already get the pointer from the browser's UA stylesheet.
+  */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="radio"]:not([aria-disabled="true"]),
+  [role="tab"],
+  [role="option"],
+  summary,
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+  /* Disabled controls should read as inert, not clickable. */
+  button:disabled,
+  select:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+  ::selection {
+    background: #d8e6dd;
+  }
+  .dark ::selection {
+    background: #2f5142;
+  }
+}
+
+/* Tabular figures for data — apply to numeric UI for aligned columns. */
+@layer utilities {
+  .nums {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+  }
+}
+
+/* Thin, unobtrusive scrollbars to match the calm aesthetic */
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: #d8d6cf transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: #dcdad3;
+    border-radius: 9999px;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+  .scrollbar-none {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+/* Voice-orb breathing + ripple animations for the tutor room */
+@keyframes orb-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+@keyframes orb-ripple {
+  0% { transform: scale(0.9); opacity: 0.5; }
+  100% { transform: scale(1.8); opacity: 0; }
+}
+@keyframes bar-eq {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+.animate-breathe { animation: orb-breathe 3.2s ease-in-out infinite; }
+.animate-ripple { animation: orb-ripple 2.4s ease-out infinite; }
+
+/* Entrance + skeleton loaders */
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes shimmer {
+  100% { transform: translateX(100%); }
+}
+.animate-fade-up { animation: fade-up 0.4s var(--ease-out) both; }
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--color-surface-2);
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.04), transparent);
+  animation: shimmer 1.4s infinite;
+}
+.dark .skeleton::after {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.05), transparent);
+}
+
+/* Respect reduced-motion everywhere. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Landing v2 — live product-visual micro-animations */
+@keyframes ts-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.82); }
+}
+@keyframes ts-ping {
+  0% { transform: scale(0.9); opacity: 0.5; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+@keyframes ts-fill {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+/* Grow a fixed-width fill from 0 → its set width (used for score bars, where the
+   width itself encodes the value, so animating `width` to 100% would be wrong). */
+@keyframes grow-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes row-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.animate-ts-pulse { animation: ts-pulse 1.6s ease-in-out infinite; }
+.animate-ts-ping { animation: ts-ping 2s ease-out infinite; }
+.animate-ts-fill { animation: ts-fill 1.1s var(--ease-out) both; }
+.animate-row-in { animation: row-in 0.5s var(--ease-out) both; }
+
+/*
+  Activation spotlight ring — a one-shot cue on the first StudySetCard
+ . NEW selector (not inherited from :focus-visible, which
+  only fires on focusable elements). Consumes existing tokens only; box-shadow
+  (not outline) so it follows the card's border-radius. Light uses the brand
+  focus-ring value; dark switches to the lifted emerald because forest-green is
+  near-invisible on the dark pastel tints (≥3:1, WCAG 1.4.11).
+*/
+[data-spotlight="on"] {
+  border-radius: var(--radius-card);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--color-brand) 70%, transparent);
+}
+.dark [data-spotlight="on"] {
+  box-shadow: 0 0 0 2px var(--color-emerald);
+}
+
+/* PDF source viewer — highlight the cited passage in the rendered page.
+   react-pdf's text layer is transparent (the canvas shows the glyphs), so a
+   translucent background on the matched <mark> reads as a highlighter stroke. */
+.pdf-src-hl {
+  background: color-mix(in oklab, var(--color-amber, #f59e0b) 38%, transparent);
+  border-radius: 2px;
+}

@@ -1,0 +1,346 @@
+/*
+  Figboard — the handwritten "writes-itself" presentation surface.
+  Every rule is scoped under .figboard so importing this file can never affect
+  the rest of the app (the tldraw board, the dashboard, etc.). Colors lean on a
+  light "paper" regardless of app theme — a whiteboard reads best bright, the
+  same call board-canvas.tsx makes for tldraw.
+*/
+
+.figboard {
+  /* ── tunables ── */
+  --fig-paper: #faf9f5;
+  --fig-ink: #1f2a37; /* marker black-blue */
+  --fig-muted: #5b6573;
+  --fig-accent: #2563eb; /* heading marker blue */
+  --fig-highlight: #ffd54a; /* highlighter yellow */
+  --fig-info: #2563eb;
+  --fig-warn: #f59e0b;
+  --fig-key: #16a34a;
+  --fig-line: #e3e1d8;
+  --fig-font: var(--font-caveat), "Caveat", "Kalam", "Comic Sans MS", cursive;
+
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background-color: var(--fig-paper);
+  background-image: radial-gradient(
+    circle,
+    rgba(20, 20, 20, 0.07) 1px,
+    transparent 1.6px
+  );
+  background-size: 24px 24px;
+  color: var(--fig-ink);
+}
+
+/* The scroll viewport. Native scrolling gives wheel / trackpad / scrollbar /
+   keyboard for free; we add drag-to-pan on top (cursor: grab). The auto-camera
+   just calls scrollTo() to follow the writing, and yields the moment the user
+   scrolls or drags. */
+/* The clipping window. No scrollbar — it's an infinite board you pan via a
+   transform on the world inside, not a scroll container. */
+.figboard-viewport {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none; /* let pointer drag pan instead of the browser scrolling */
+}
+.figboard-viewport.is-grabbing {
+  cursor: grabbing;
+}
+
+/* The pannable world: translated freely (unbounded) by a transform set inline.
+   Zoom lives on the column (CSS `zoom`, so text stays crisp). */
+.figboard-world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+/* Columns flow left→right: fill one top→bottom, then the next.
+   This is the layer CSS `zoom` is applied to (keeps the handwriting crisp). */
+.figboard-columns {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 72px;
+}
+
+/* Real-board proportions, 480px columns on a
+   ~560px pitch, 34px writing that NEVER shrinks. A wide lesson runs past the
+   right edge and the camera walks along to the active column. */
+.figboard-column {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 26px;
+  width: 480px;
+  max-width: 88vw;
+}
+
+/* "Jump back to the live writing" pill — shown once the user takes manual
+   control. Bottom-CENTRE, between the avatar (bottom-left) and the mic/end
+   controls (bottom-right) so it never collides with either. */
+.figboard-live {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--fig-line);
+  background: rgba(255, 255, 255, 0.95);
+  color: var(--fig-ink);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: var(--shadow-float, 0 22px 48px -20px rgba(20, 20, 20, 0.2));
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+
+/* ── Blocks ──
+   Typography matches the reference EXACTLY: ONE size (34px Caveat) for
+   everything — bold 700 for headings, regular black ink for body. The uniform
+   hand is what makes it read as one person writing with one pen; hierarchy
+   comes from weight, the highlighter and color, never from size. The text also
+   NEVER shrinks to fit — the camera walks along the board instead. */
+.fig-item {
+  position: relative;
+  width: 100%;
+  font-family: var(--fig-font);
+  font-size: 34px;
+  line-height: 1.2;
+}
+
+.fig-title {
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+.fig-step-head {
+  font-size: 34px;
+  font-weight: 700;
+}
+.fig-step-body,
+.fig-note {
+  font-size: 34px;
+  color: var(--fig-ink);
+}
+.fig-icon-cap,
+.fig-sketch-cap,
+.fig-diagram-cap {
+  font-size: 34px;
+  color: var(--fig-muted);
+}
+.fig-step-num {
+  color: var(--fig-accent);
+  font-weight: 700;
+}
+.fig-formula {
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  font-feature-settings: "tnum" 1;
+}
+
+/* Note callouts, tinted by tone */
+.fig-note {
+  border-left: 4px solid var(--tone, var(--fig-info));
+  padding: 4px 0 4px 16px;
+  color: var(--fig-ink);
+}
+.fig-note[data-tone="warn"] {
+  --tone: var(--fig-warn);
+}
+.fig-note[data-tone="key"] {
+  --tone: var(--fig-key);
+}
+.fig-note[data-tone="info"] {
+  --tone: var(--fig-info);
+}
+
+/* Hand-drawn box around a label */
+.fig-box {
+  display: inline-flex;
+  padding: 10px 22px;
+  font-size: 34px;
+  font-weight: 600;
+  border: 2.5px solid var(--fig-ink);
+  border-radius: 14px 10px 13px 9px / 9px 13px 10px 14px; /* wobbly = hand-drawn */
+}
+
+/* Rich Mermaid diagrams — hand-drawn look, constrained to the column. */
+.fig-mermaid svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Diagram nodes */
+.fig-node {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+  font-size: 21px;
+  font-weight: 600;
+}
+.fig-node-box {
+  border: 2.5px solid var(--fig-accent);
+  border-radius: 12px 9px 11px 8px / 8px 11px 9px 12px;
+  background: rgba(37, 99, 235, 0.06);
+}
+.fig-node-fig svg,
+.fig-icon svg {
+  display: block;
+}
+
+/* ── Highlighter sweep (title + key bits) ── */
+.fig-mark {
+  background-image: linear-gradient(
+    120deg,
+    transparent 2%,
+    var(--fig-highlight) 2%,
+    var(--fig-highlight) 98%,
+    transparent 98%
+  );
+  background-repeat: no-repeat;
+  background-position: 0 88%;
+  background-size: 0% 42%;
+  padding: 0 2px;
+  box-decoration-break: clone;
+}
+
+/* ── Write-on reveal ── */
+.fig-write {
+  clip-path: inset(0 100% 0 0);
+}
+.fig-item.is-revealed .fig-write {
+  animation: fig-wipe var(--fig-dur, 700ms)
+    var(--ease-out, cubic-bezier(0.2, 0, 0, 1)) forwards;
+}
+.fig-item.is-revealed .fig-mark {
+  animation: fig-mark 520ms 360ms var(--ease-out, cubic-bezier(0.2, 0, 0, 1))
+    forwards;
+}
+/* SVG strokes (underlines, arrows, sketches) draw themselves on reveal. */
+.fig-item.is-revealed .fig-draw {
+  animation: fig-draw var(--fig-draw-dur, 620ms) ease forwards;
+}
+/* pop-in for icons / nodes that aren't stroked */
+.fig-item.is-revealed .fig-pop {
+  animation: fig-rise 420ms var(--ease-out, cubic-bezier(0.2, 0, 0, 1)) both;
+}
+
+@keyframes fig-wipe {
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes fig-mark {
+  to {
+    background-size: 100% 42%;
+  }
+}
+@keyframes fig-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes fig-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+
+
+/* ── Hand-writing mode ──
+   When the canvas drives the reveal with the on-screen marker hand, the CSS
+   curtain wipe is turned off: already-written blocks stay fully shown, and the
+   active block is hidden then revealed line-by-line via a JS-set clip-path (in a
+   layout effect, before paint — so no flash) in step with the nib. */
+.figboard-columns[data-hand="on"] .fig-write {
+  animation: none;
+  clip-path: none;
+}
+
+/* The marker hand. Lives inside .figboard-columns so it shares the board's pan +
+   zoom; the canvas sets its translate (column-local px) each frame to keep the nib
+   on the writing point. The glyph is shifted so its pen tip sits on the wrapper
+   origin, so translate(x,y) lands the nib exactly on (x,y). */
+.figboard-hand {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms ease;
+  will-change: transform;
+}
+.figboard-hand.is-active {
+  opacity: 1;
+}
+.figboard-hand__nib {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translate(var(--fig-hand-x, -16px), var(--fig-hand-y, -80px));
+  transform-origin: 0 0;
+}
+.figboard-hand__icon {
+  transform-origin: 16% 86%; /* about the nib, so the writing jitter pivots there */
+}
+.figboard-hand.is-active .figboard-hand__icon {
+  animation: fig-hand-jitter 150ms ease-in-out infinite alternate;
+}
+.figboard-hand svg {
+  display: block;
+  filter: drop-shadow(0 8px 10px rgba(20, 20, 20, 0.22));
+}
+@keyframes fig-hand-jitter {
+  from {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  to {
+    transform: translate(0.4px, 0.9px) rotate(0.7deg);
+  }
+}
+
+/* Respect reduced-motion: reveal everything instantly, no camera glide. */
+@media (prefers-reduced-motion: reduce) {
+  .fig-item .fig-write {
+    clip-path: none !important;
+    animation: none !important;
+  }
+  .fig-item .fig-mark {
+    background-size: 100% 42% !important;
+    animation: none !important;
+  }
+  .fig-item .fig-draw {
+    stroke-dashoffset: 0 !important;
+    animation: none !important;
+  }
+  .figboard-hand {
+    display: none;
+  }
+}
